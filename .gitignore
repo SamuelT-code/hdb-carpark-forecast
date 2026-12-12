@@ -1,0 +1,27 @@
+# Raw and processed data stay on this Mac, never in the repo
+data/
+*.parquet
+*.csv
+
+# Secrets
+.env
+.env.*
+
+# Model outputs
+models/
+*.pkl
+*.joblib
+
+# Python and tool caches
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+build/
+dist/
+
+# macOS
+.DS_Store

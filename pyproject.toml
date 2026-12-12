@@ -1,0 +1,15 @@
+[project]
+name = "hdb-carpark-forecast"
+version = "0.1.0"
+description = "Forecast occupancy of Singapore HDB car parks 1 to 24 hours ahead"
+requires-python = ">=3.12"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
