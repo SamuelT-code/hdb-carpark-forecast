@@ -1,0 +1,122 @@
+{
+  "items": [
+    {
+      "timestamp": "2026-12-11T08:59:36+08:00",
+      "carpark_data": [
+        {
+          "carpark_info": [
+            {
+              "lot_type": "C",
+              "lots_available": "103",
+              "total_lots": "105"
+            }
+          ],
+          "carpark_number": "HE12",
+          "update_datetime": "2026-12-11T08:59:06"
+        },
+        {
+          "carpark_info": [
+            {
+              "lot_type": "C",
+              "lots_available": "0",
+              "total_lots": "0"
+            }
+          ],
+          "carpark_number": "TEST",
+          "update_datetime": "2026-12-10T11:25:23"
+        },
+        {
+          "carpark_info": [
+            {
+              "lot_type": "C",
+              "lots_available": "201",
+              "total_lots": "299"
+            }
+          ],
+          "carpark_number": "JM33",
+          "update_datetime": "2026-12-11T08:58:19"
+        },
+        {
+          "carpark_info": [
+            {
+              "lot_type": "C",
+              "lots_available": "0",
+              "total_lots": "32"
+            },
+            {
+              "lot_type": "H",
+              "lots_available": "0",
+              "total_lots": "32"
+            }
+          ],
+          "carpark_number": "JB3",
+          "update_datetime": "2026-12-11T08:54:46"
+        },
+        {
+          "carpark_info": [
+            {
+              "lot_type": "S",
+              "lots_available": "0",
+              "total_lots": "0"
+            }
+          ],
+          "carpark_number": "JM33",
+          "update_datetime": "2026-05-07T14:39:09"
+        },
+        {
+          "carpark_info": [
+            {
+              "lot_type": "C",
+              "lots_available": "14",
+              "total_lots": "44"
+            },
+            {
+              "lot_type": "H",
+              "lots_available": "0",
+              "total_lots": "10"
+            },
+            {
+              "lot_type": "Y",
+              "lots_available": "64",
+              "total_lots": "46"
+            }
+          ],
+          "carpark_number": "A88",
+          "update_datetime": "2026-12-11T08:55:34"
+        },
+        {
+          "carpark_info": [
+            {
+              "lot_type": "Y",
+              "lots_available": "0",
+              "total_lots": "19"
+            }
+          ],
+          "carpark_number": "JB3",
+          "update_datetime": "2026-12-11T08:48:46"
+        },
+        {
+          "carpark_info": [
+            {
+              "lot_type": "C",
+              "lots_available": "0",
+              "total_lots": "46"
+            },
+            {
+              "lot_type": "Y",
+              "lots_available": "0",
+              "total_lots": "20"
+            },
+            {
+              "lot_type": "H",
+              "lots_available": "0",
+              "total_lots": "1"
+            }
+          ],
+          "carpark_number": "C17",
+          "update_datetime": "2026-12-11T08:51:22"
+        }
+      ]
+    }
+  ]
+}
