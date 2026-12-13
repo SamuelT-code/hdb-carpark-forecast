@@ -43,11 +43,11 @@ def folds(index, n_folds=6, test_len="28D"):
 def backtest(wide, methods, horizons, folds, reference, mase_season=168):
     """MAE (percentage points), MASE and MAE relative to `reference`, per fold, horizon and method.
 
+    Each method is called as f(wide, horizon, start, end) and may train only on data before start.
     Every method is scored on the same cells: those where the actual and all forecasts exist.
     """
     rows = []
     for h in horizons:
-        forecasts = {name: f(wide, h) for name, f in methods.items()}
         for k, (start, end) in enumerate(folds):
             train = wide.loc[: start - pd.Timedelta("1h")]
             scale = (train - train.shift(mase_season)).abs().mean()
@@ -55,7 +55,7 @@ def backtest(wide, methods, horizons, folds, reference, mase_season=168):
             scale = scale.where(scale > 0)
 
             actual = wide.loc[start:end]
-            fc = {name: f.loc[start:end] for name, f in forecasts.items()}
+            fc = {name: f(wide, h, start, end).loc[start:end] for name, f in methods.items()}
             mask = actual.notna()
             for f in fc.values():
                 mask &= f.notna()

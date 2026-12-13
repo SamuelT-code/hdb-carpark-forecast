@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Forecast occupancy of Singapore HDB car parks 1 to 24 hours ahead"
 requires-python = ">=3.12"
 dependencies = [
+    "holidays>=0.110",
+    "lightgbm>=4.7.0",
     "pandas>=3.1.2",
     "pyarrow>=26.0.1",
     "requests>=2.34.2",

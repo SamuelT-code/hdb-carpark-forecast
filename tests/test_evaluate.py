@@ -64,8 +64,8 @@ def test_backtest_scores_on_the_same_cells_for_every_method():
     wide = hourly({"A": [0, 1, 2] * 10})
     wide.iloc[28, 0] = np.nan
     methods = {
-        "persistence": lambda w, h: evaluate.naive(w, h),
-        "seasonal": lambda w, h: evaluate.naive(w, h, season=3),
+        "persistence": lambda w, h, *_: evaluate.naive(w, h),
+        "seasonal": lambda w, h, *_: evaluate.naive(w, h, season=3),
     }
     res = evaluate.backtest(wide, methods, horizons=[1], folds=[(wide.index[20], wide.index[28])],
                             reference="seasonal", mase_season=2).set_index("method")
