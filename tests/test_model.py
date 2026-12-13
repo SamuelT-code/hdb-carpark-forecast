@@ -52,3 +52,19 @@ def test_forecast_learns_the_pattern_without_looking_ahead():
     changed.iloc[-1] = 0.99
     again = model.forecast(changed, 3, start, end, sample=1.0, holidays=[])
     pd.testing.assert_frame_equal(fc, again)
+
+
+def test_latest_forecasts_each_horizon_from_the_last_hour():
+    wide = panel(24 * 42)
+    last = wide.index[-1]
+
+    out = model.latest(wide, horizons=[1, 24], sample=1.0, holidays=[])
+
+    assert sorted(out.columns) == ["carpark", "forecast", "horizon", "hour"]
+    assert len(out) == 2 * 2
+    for h in [1, 24]:
+        part = out[out["horizon"] == h]
+        assert (part["hour"] == last + pd.Timedelta(hours=h)).all()
+        expected = wide.loc[last + pd.Timedelta(hours=h) - pd.Timedelta("7D")]  # same hour last week, close for this panel
+        got = part.set_index("carpark")["forecast"]
+        assert (got - expected).abs().max() < 0.05

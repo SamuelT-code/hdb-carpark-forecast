@@ -122,3 +122,25 @@ def test_backfill_skips_hours_already_saved(tmp_path, payload):
     # asks one minute past the hour, see backfill()
     assert fetched == [h + timedelta(minutes=1) for h in hours[1:]]
     assert collect.existing_hours(tmp_path, first.date()) == set(hours)
+
+
+def test_fetch_carpark_info_converts_svy21_to_lat_lon():
+    body = {"result": {"total": 2, "records": [
+        # SVY21 false origin, defined at 1 deg 22' N, 103 deg 50' E
+        {"car_park_no": "AA", "address": "BLK 1", "x_coord": "28001.642", "y_coord": "38744.572",
+         "car_park_type": "SURFACE CAR PARK", "type_of_parking_system": "ELECTRONIC PARKING"},
+        {"car_park_no": "BB", "address": "BLK 2", "x_coord": "30314.7936", "y_coord": "31490.4942",
+         "car_park_type": "BASEMENT CAR PARK", "type_of_parking_system": "ELECTRONIC PARKING"},
+    ]}}
+    info = collect.fetch_carpark_info(session=FakeSession([make_response(200, body)]))
+
+    assert list(info["carpark_number"]) == ["AA", "BB"]
+    assert info.loc[0, "lat"] == pytest.approx(1 + 22 / 60, abs=1e-6)
+    assert info.loc[0, "lon"] == pytest.approx(103 + 50 / 60, abs=1e-6)
+    assert info.loc[1, "lat"] < info.loc[0, "lat"]  # smaller northing is further south
+
+
+def test_fetch_carpark_info_refuses_a_partial_list():
+    body = {"result": {"total": 3, "records": []}}
+    with pytest.raises(AssertionError):
+        collect.fetch_carpark_info(session=FakeSession([make_response(200, body)]))

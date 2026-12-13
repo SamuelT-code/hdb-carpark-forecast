@@ -9,7 +9,9 @@ dependencies = [
     "lightgbm>=4.7.0",
     "pandas>=3.1.2",
     "pyarrow>=26.0.1",
+    "pyproj>=3.8.0",
     "requests>=2.34.2",
+    "streamlit>=1.68.0",
 ]
 
 [build-system]

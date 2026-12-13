@@ -1,4 +1,8 @@
-"""Global LightGBM forecaster, one model per horizon (direct strategy)."""
+"""Global LightGBM forecaster, one model per horizon (direct strategy).
+
+Forecasts from the latest hour for the dashboard:
+    uv run python -m hdb_carpark_forecast.model data
+"""
 
 import holidays as holiday_calendars
 import lightgbm as lgb
@@ -76,3 +80,28 @@ def forecast(wide, horizon, start, end, sample=0.1, valid_len="14D", holidays=SG
     fc.attrs["best_iteration"] = booster.best_iteration
     fc.attrs["importance"] = dict(zip(booster.feature_name(), booster.feature_importance("gain")))
     return fc
+
+
+def latest(wide, horizons=(1, 3, 6, 24), **kwargs):
+    """Long table (hour, carpark, horizon, forecast) from the last hour in `wide`, trained on all of it."""
+    last = wide.index[-1]
+    # empty future rows give the target hours a place in the feature table
+    future = pd.date_range(last, periods=max(horizons) + 1, freq="h")[1:]
+    ext = wide.reindex(wide.index.append(future))
+    parts = []
+    for h in horizons:
+        target = last + pd.Timedelta(hours=h)
+        fc = forecast(ext, h, target, target, **kwargs).loc[target]
+        parts.append(pd.DataFrame({"hour": target, "carpark": fc.index, "horizon": h, "forecast": fc.to_numpy()}))
+    return pd.concat(parts, ignore_index=True)
+
+
+if __name__ == "__main__":
+    import sys
+
+    from hdb_carpark_forecast.evaluate import load_occupancy
+
+    data_dir = sys.argv[1] if len(sys.argv) > 1 else "data"
+    out = latest(load_occupancy(data_dir))
+    out.to_parquet(f"{data_dir}/latest_forecast.parquet", index=False)
+    print(f"{out['carpark'].nunique()} car parks, forecasts for {out['hour'].min()} to {out['hour'].max()}")

@@ -2,6 +2,9 @@
 
 Backfill the last N days, one snapshot per hour:
     uv run python -m hdb_carpark_forecast.collect --days 730
+
+Car park addresses and locations for the dashboard map:
+    uv run python -m hdb_carpark_forecast.collect --info
 """
 
 import argparse
@@ -12,10 +15,13 @@ from pathlib import Path
 
 import pandas as pd
 import requests
+from pyproj import Transformer
 
 URL = "https://api.data.gov.sg/v1/transport/carpark-availability"
 COLUMNS = ["snapshot_hour", "carpark_number", "lot_type", "update_datetime", "lots_available", "total_lots"]
 KEY = ["snapshot_hour", "carpark_number", "lot_type"]
+INFO_URL = "https://data.gov.sg/api/action/datastore_search"
+INFO_ID = "d_23f946fa557947f93a8043bbef41dd09"  # HDB Carpark Information
 
 
 def fetch_snapshot(when=None, session=requests, retries=5, backoff=5):
@@ -34,6 +40,21 @@ def fetch_snapshot(when=None, session=requests, retries=5, backoff=5):
         if attempt < retries - 1:
             time.sleep(backoff * 2**attempt)
     r.raise_for_status()
+
+
+def fetch_carpark_info(session=requests):
+    """Address, type and latitude/longitude of every HDB car park."""
+    r = session.get(INFO_URL, params={"resource_id": INFO_ID, "limit": 10000}, timeout=30)
+    r.raise_for_status()
+    result = r.json()["result"]
+    assert len(result["records"]) == result["total"], "car park list came back incomplete"
+    df = pd.DataFrame(result["records"], columns=["car_park_no", "address", "x_coord", "y_coord",
+                                                  "car_park_type", "type_of_parking_system"])
+    # coordinates are SVY21 metres (EPSG:3414)
+    to_wgs84 = Transformer.from_crs("EPSG:3414", "EPSG:4326", always_xy=True)
+    lon, lat = to_wgs84.transform(df["x_coord"].astype(float).to_numpy(), df["y_coord"].astype(float).to_numpy())
+    return (df.drop(columns=["x_coord", "y_coord"]).rename(columns={"car_park_no": "carpark_number"})
+            .assign(lat=lat, lon=lon))
 
 
 def to_long(payload, snapshot_hour):
@@ -107,9 +128,18 @@ def backfill(hours, data_dir, fetch=fetch_snapshot, pause=2):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--days", type=int, required=True, help="number of full days to fetch, ending yesterday")
+    parser.add_argument("--days", type=int, help="number of full days to fetch, ending yesterday")
+    parser.add_argument("--info", action="store_true", help="save car park addresses and locations instead")
     parser.add_argument("--data-dir", default="data")
     args = parser.parse_args()
+
+    if args.info:
+        info = fetch_carpark_info()
+        info.to_parquet(Path(args.data_dir) / "carpark_info.parquet", index=False)
+        print(f"{len(info)} car parks saved")
+        return
+    if args.days is None:
+        parser.error("--days or --info is required")
 
     end = datetime.combine(date.today(), datetime.min.time())
     start = end - timedelta(days=args.days)
