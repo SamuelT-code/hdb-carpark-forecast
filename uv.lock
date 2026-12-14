@@ -706,7 +706,6 @@ name = "hdb-carpark-forecast"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "chronos-forecasting" },
     { name = "holidays" },
     { name = "lightgbm" },
     { name = "pandas" },
@@ -714,6 +713,11 @@ dependencies = [
     { name = "pyproj" },
     { name = "requests" },
     { name = "streamlit" },
+]
+
+[package.optional-dependencies]
+chronos = [
+    { name = "chronos-forecasting" },
 ]
 
 [package.dev-dependencies]
@@ -726,7 +730,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "chronos-forecasting", specifier = ">=3.0.0" },
+    { name = "chronos-forecasting", marker = "extra == 'chronos'", specifier = ">=3.0.0" },
     { name = "holidays", specifier = ">=0.110" },
     { name = "lightgbm", specifier = ">=4.7.0" },
     { name = "pandas", specifier = ">=3.1.2" },
@@ -735,6 +739,7 @@ requires-dist = [
     { name = "requests", specifier = ">=2.34.2" },
     { name = "streamlit", specifier = ">=1.68.0" },
 ]
+provides-extras = ["chronos"]
 
 [package.metadata.requires-dev]
 dev = [

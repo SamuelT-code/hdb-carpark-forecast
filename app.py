@@ -1,33 +1,31 @@
 """Dashboard: pick a car park, see its last week and the forecast for the next 24 hours.
 
-    uv run python -m hdb_carpark_forecast.collect --info   # once, car park locations
-    uv run python -m hdb_carpark_forecast.model data       # forecasts from the latest hour
-    uv run streamlit run app.py
+Reads the files the daily GitHub Actions run publishes on the `forecast` branch. To use local files instead:
+    uv run python -m hdb_carpark_forecast.update out
+    HDB_FORECAST=out uv run streamlit run app.py
 """
 
-from pathlib import Path
+import os
 
 import altair as alt
 import numpy as np
 import pandas as pd
 import streamlit as st
 
-from hdb_carpark_forecast.evaluate import load_occupancy
-
-DATA = Path("data")
+SOURCE = os.environ.get("HDB_FORECAST", "https://raw.githubusercontent.com/SamuelT-code/hdb-carpark-forecast/forecast")
 HORIZONS = [1, 3, 6, 24]
 
 st.set_page_config(page_title="HDB car park forecast", layout="wide")
 
 
-@st.cache_data(show_spinner="Loading two years of hourly readings...")
+@st.cache_data(ttl="1h", show_spinner="Loading the latest forecasts...")
 def load():
-    occ = load_occupancy(DATA)
-    info = pd.read_parquet(DATA / "carpark_info.parquet").set_index("carpark_number")
-    fc = pd.read_parquet(DATA / "latest_forecast.parquet")
-    scores = pd.read_csv(DATA / "backtest_lgbm.csv")
+    occ = pd.read_parquet(f"{SOURCE}/history.parquet")
+    info = pd.read_parquet(f"{SOURCE}/carpark_info.parquet").set_index("carpark_number")
+    fc = pd.read_parquet(f"{SOURCE}/latest_forecast.parquet")
+    scores = pd.read_csv("results/backtest_lgbm.csv")
     # Chronos was scored on a 10% sample of car parks only, so it gets its own table
-    sample = pd.read_csv(DATA / "backtest_chronos.csv") if (DATA / "backtest_chronos.csv").exists() else None
+    sample = pd.read_csv("results/backtest_chronos.csv")
     return occ, info, fc, scores, sample
 
 
@@ -38,7 +36,8 @@ latest = occ.ffill(limit=3).iloc[-1]  # short gaps only, a stale reading is not 
 
 st.title("HDB car park occupancy forecast")
 st.caption(f"Share of car lots taken, per HDB car park. Latest reading {now:%d %b %Y %H:%M}. "
-           "Forecasts from one global LightGBM model per horizon, trained on two years of hourly data.")
+           "Forecasts from one global LightGBM model per horizon, trained on two years of hourly data. "
+           "Refreshed once a day, around 06:00 Singapore time.")
 
 names = info["address"].reindex(occ.columns).fillna("address unknown")
 cp = st.selectbox("Car park", occ.columns, format_func=lambda c: f"{c}  ·  {names[c].title()}")
@@ -92,8 +91,7 @@ def mae_table(res, methods):
 st.dataframe(mae_table(scores, ["persistence", "seasonal_168", "lightgbm"]), width="stretch")
 st.caption("Mean absolute error in percentage points of occupancy over all 2,012 car parks, averaged over six "
            "4-week test windows (28 Jun to 12 Dec 2026). The model was retrained before each window and never saw it.")
-if sample is not None:
-    st.markdown("**Against a pretrained foundation model**")
-    st.dataframe(mae_table(sample, ["lightgbm", "chronos"]), width="stretch")
-    st.caption("Same test windows, on a random 10% of car parks (201). Chronos-Bolt forecasts each car park from "
-               "its own last 2,048 hours without any training on this data.")
+st.markdown("**Against a pretrained foundation model**")
+st.dataframe(mae_table(sample, ["lightgbm", "chronos"]), width="stretch")
+st.caption("Same test windows, on a random 10% of car parks (201). Chronos-Bolt forecasts each car park from "
+           "its own last 2,048 hours without any training on this data.")

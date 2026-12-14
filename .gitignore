@@ -2,13 +2,14 @@
 data/
 *.parquet
 *.csv
+# backtest scores are averages per fold, not data
+!results/*.csv
 
 # Secrets
 .env
 .env.*
 
-# Model outputs
-models/
+# Model outputs (the saved LightGBM models in models/ are published)
 *.pkl
 *.joblib
 

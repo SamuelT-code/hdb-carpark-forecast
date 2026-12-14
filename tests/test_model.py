@@ -1,3 +1,4 @@
+import lightgbm as lgb
 import numpy as np
 import pandas as pd
 import pytest
@@ -54,11 +55,15 @@ def test_forecast_learns_the_pattern_without_looking_ahead():
     pd.testing.assert_frame_equal(fc, again)
 
 
-def test_latest_forecasts_each_horizon_from_the_last_hour():
+def test_saved_models_forecast_from_the_last_hour(tmp_path):
     wide = panel(24 * 42)
     last = wide.index[-1]
+    for h in [1, 24]:
+        model.train(wide, h, sample=1.0, holidays=[]).save_model(tmp_path / f"{h}.txt")
+    models = {h: lgb.Booster(model_file=tmp_path / f"{h}.txt") for h in [1, 24]}
 
-    out = model.latest(wide, horizons=[1, 24], sample=1.0, holidays=[])
+    # columns in another order: car parks must be matched by name, not position
+    out = model.latest(wide[["B", "A"]], models, holidays=[])
 
     assert sorted(out.columns) == ["carpark", "forecast", "horizon", "hour"]
     assert len(out) == 2 * 2
@@ -67,4 +72,4 @@ def test_latest_forecasts_each_horizon_from_the_last_hour():
         assert (part["hour"] == last + pd.Timedelta(hours=h)).all()
         expected = wide.loc[last + pd.Timedelta(hours=h) - pd.Timedelta("7D")]  # same hour last week, close for this panel
         got = part.set_index("carpark")["forecast"]
-        assert (got - expected).abs().max() < 0.05
+        assert (got - expected[got.index]).abs().max() < 0.05

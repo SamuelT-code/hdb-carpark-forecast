@@ -1,0 +1,29 @@
+name: daily forecast
+
+on:
+  schedule:
+    - cron: "0 22 * * *"  # 06:00 Singapore time
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --locked --no-dev
+      - run: uv run --no-dev python -m hdb_carpark_forecast.update out
+      # one commit on an orphan branch, replaced every day, so the repo doesn't grow
+      - name: Publish to the forecast branch
+        working-directory: out
+        run: |
+          git init -q -b forecast
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "Forecast from $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" forecast

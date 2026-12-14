@@ -1,7 +1,7 @@
 """Global LightGBM forecaster, one model per horizon (direct strategy).
 
-Forecasts from the latest hour for the dashboard:
-    uv run python -m hdb_carpark_forecast.model data
+Train the final models on all of the history and save them for the daily update:
+    uv run python -m hdb_carpark_forecast.model data models
 """
 
 import holidays as holiday_calendars
@@ -52,25 +52,35 @@ def features(wide, horizon, holidays=SG_HOLIDAYS):
     return X, y, t
 
 
-def forecast(wide, horizon, start, end, sample=0.1, valid_len="14D", holidays=SG_HOLIDAYS, params=PARAMS):
-    """Train on targets before `start`, forecast every hour in [start, end]; NaN elsewhere."""
-    X, y, t = features(wide, horizon, holidays)
-    start, end = np.datetime64(start), np.datetime64(end)
-
-    rows = np.flatnonzero((t < start) & ~np.isnan(y))
+def fit(X, y, t, before, sample=0.1, valid_len="14D", params=PARAMS):
+    """Booster trained on the targets before `before`."""
+    rows = np.flatnonzero((t < before) & ~np.isnan(y))
     rng = np.random.default_rng(params["seed"])
     rows = np.sort(rng.choice(rows, size=int(len(rows) * sample), replace=False))
     # early stopping picks the tree count on the last weeks before the test window, never on the window
-    valid = t[rows] >= start - pd.Timedelta(valid_len).to_timedelta64()
+    valid = t[rows] >= before - pd.Timedelta(valid_len).to_timedelta64()
     fit, val = rows[~valid], rows[valid]
 
-    booster = lgb.train(
+    return lgb.train(
         params,
         lgb.Dataset(X.iloc[fit], y[fit]),
         num_boost_round=2000,
         valid_sets=[lgb.Dataset(X.iloc[val], y[val])],
         callbacks=[lgb.early_stopping(50, verbose=False)],
     )
+
+
+def train(wide, horizon, sample=0.1, valid_len="14D", holidays=SG_HOLIDAYS, params=PARAMS):
+    """Final model for one horizon, trained on every hour in `wide`."""
+    X, y, t = features(wide, horizon, holidays)
+    return fit(X, y, t, t[-1] + np.timedelta64(1, "h"), sample, valid_len, params)
+
+
+def forecast(wide, horizon, start, end, sample=0.1, valid_len="14D", holidays=SG_HOLIDAYS, params=PARAMS):
+    """Train on targets before `start`, forecast every hour in [start, end]; NaN elsewhere."""
+    X, y, t = features(wide, horizon, holidays)
+    start, end = np.datetime64(start), np.datetime64(end)
+    booster = fit(X, y, t, start, sample, valid_len, params)
 
     test = np.flatnonzero((t >= start) & (t <= end))
     out = np.full(len(y), np.nan, dtype=np.float32)
@@ -82,26 +92,37 @@ def forecast(wide, horizon, start, end, sample=0.1, valid_len="14D", holidays=SG
     return fc
 
 
-def latest(wide, horizons=(1, 3, 6, 24), **kwargs):
-    """Long table (hour, carpark, horizon, forecast) from the last hour in `wide`, trained on all of it."""
+def latest(wide, models, holidays=SG_HOLIDAYS):
+    """Long table (hour, carpark, horizon, forecast) from the last hour in `wide`, one saved model per horizon."""
     last = wide.index[-1]
     # empty future rows give the target hours a place in the feature table
-    future = pd.date_range(last, periods=max(horizons) + 1, freq="h")[1:]
+    future = pd.date_range(last, periods=max(models) + 1, freq="h")[1:]
     ext = wide.reindex(wide.index.append(future))
     parts = []
-    for h in horizons:
+    for h, booster in models.items():
         target = last + pd.Timedelta(hours=h)
-        fc = forecast(ext, h, target, target, **kwargs).loc[target]
-        parts.append(pd.DataFrame({"hour": target, "carpark": fc.index, "horizon": h, "forecast": fc.to_numpy()}))
+        X, _, t = features(ext, h, holidays)
+        rows = t == target.to_datetime64()
+        # LightGBM maps the car park categories by name to the ones it was trained on
+        fc = np.clip(booster.predict(X[rows]), 0, 1)
+        parts.append(pd.DataFrame({"hour": target, "carpark": X.loc[rows, "carpark"].astype(str).to_numpy(),
+                                   "horizon": h, "forecast": fc}))
     return pd.concat(parts, ignore_index=True)
 
 
 if __name__ == "__main__":
+    import gzip
     import sys
+    from pathlib import Path
 
     from hdb_carpark_forecast.evaluate import load_occupancy
 
-    data_dir = sys.argv[1] if len(sys.argv) > 1 else "data"
-    out = latest(load_occupancy(data_dir))
-    out.to_parquet(f"{data_dir}/latest_forecast.parquet", index=False)
-    print(f"{out['carpark'].nunique()} car parks, forecasts for {out['hour'].min()} to {out['hour'].max()}")
+    data_dir, model_dir = sys.argv[1], Path(sys.argv[2])
+    wide = load_occupancy(data_dir)
+    model_dir.mkdir(exist_ok=True)
+    for h in (1, 3, 6, 24):
+        booster = train(wide, h)
+        # the text format is ~45 MB a model and gzips to under a third
+        text = booster.model_to_string(num_iteration=booster.best_iteration)
+        (model_dir / f"lgbm_{h}h.txt.gz").write_bytes(gzip.compress(text.encode()))
+        print(f"{h} h: {booster.best_iteration} trees, trained up to {wide.index[-1]}", flush=True)

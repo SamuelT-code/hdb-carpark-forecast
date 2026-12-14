@@ -4,7 +4,6 @@ version = "0.1.0"
 description = "Forecast occupancy of Singapore HDB car parks 1 to 24 hours ahead"
 requires-python = ">=3.12"
 dependencies = [
-    "chronos-forecasting>=3.0.0",
     "holidays>=0.110",
     "lightgbm>=4.7.0",
     "pandas>=3.1.2",
@@ -12,6 +11,11 @@ dependencies = [
     "pyproj>=3.8.0",
     "requests>=2.34.2",
     "streamlit>=1.68.0",
+]
+
+[project.optional-dependencies]
+chronos = [
+    "chronos-forecasting>=3.0.0",
 ]
 
 [build-system]

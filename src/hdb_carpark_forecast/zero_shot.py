@@ -3,6 +3,7 @@
 Run this apart from LightGBM: torch and LightGBM each load their own OpenMP runtime on macOS,
 and a process that uses both aborts. `python -m hdb_carpark_forecast.zero_shot` writes the
 backtest forecasts to a Parquet file that the notebook scores next to the other methods.
+Needs the optional torch dependencies: `uv run --extra chronos python -m hdb_carpark_forecast.zero_shot ...`.
 """
 
 import sys
