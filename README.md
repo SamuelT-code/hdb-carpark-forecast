@@ -17,7 +17,7 @@ Each model was scored with a rolling-origin backtest: six back-to-back 4-week te
 | 6 hours | 4.57 (same hour last week) | **3.06** | 33% |
 | 24 hours | 4.57 (same hour last week) | **3.25** | 29% |
 
-LightGBM beat the best baseline in all six windows at every horizon. Its MASE (scaled by the in-sample error of the weekly naive forecast) is 0.44 at 1 hour and 0.69 at 24 hours.
+LightGBM beat the best baseline in all six windows at every horizon. Its MASE (scaled by the in-sample error of the weekly naive forecast) is 0.44 at 1 hour and 0.68 at 24 hours.
 
 I also ran Chronos-Bolt (small), a pretrained time series model, with no training on this data. It is slow on a laptop, so it was scored on a random 10% of car parks (201) in the same windows:
 
