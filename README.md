@@ -75,3 +75,7 @@ Chronos needs PyTorch, which is an optional extra: `uv sync --extra chronos`.
 - The dashboard is refreshed once a day, so "in 1 hour" means one hour after the latest reading shown, not one hour from now.
 - The models know only the history of each car park, not events, roadworks or changes to season parking.
 - Car parks that often report zero free lots are kept, since their numbers still move.
+
+## License
+
+The code is under the [MIT License](LICENSE). The car park data is not covered by it and stays under the Singapore Open Data Licence.
