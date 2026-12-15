@@ -2,6 +2,8 @@
 
 How full will an HDB car park in Singapore be in 1, 3, 6 and 24 hours? This project forecasts the share of car lots taken for about 2,000 car parks, from two years of hourly availability data.
 
+**[Open the live dashboard](https://hdb-carpark-forecast.streamlit.app/)**. It goes to sleep after 12 hours without visitors, so you may have to click once to wake it up.
+
 ![Dashboard: one car park's last week and its forecasts, and a map of all car parks](docs/dashboard.png)
 
 ## Results
