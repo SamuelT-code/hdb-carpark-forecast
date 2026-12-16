@@ -37,7 +37,7 @@ latest = occ.ffill(limit=3).iloc[-1]  # short gaps only, a stale reading is not 
 st.title("HDB car park occupancy forecast")
 st.caption(f"Share of car lots taken, per HDB car park. Latest reading {now:%d %b %Y %H:%M}. "
            "Forecasts from one global LightGBM model per horizon, trained on two years of hourly data. "
-           "Refreshed once a day, around 06:00 Singapore time.")
+           "Refreshed once a day.")
 
 names = info["address"].reindex(occ.columns).fillna("address unknown")
 cp = st.selectbox("Car park", occ.columns, format_func=lambda c: f"{c}  ·  {names[c].title()}")

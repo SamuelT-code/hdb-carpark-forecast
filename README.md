@@ -44,7 +44,7 @@ What the data showed along the way:
 3. The baselines are persistence and seasonal naive at 24 and 168 hours, scored with the rolling-origin backtest on MAE and MASE (`evaluate.py`, `notebooks/02_baseline.ipynb`).
 4. The main model is one global LightGBM model per horizon across all car parks. Its features are recent readings, the same hour a day, a week and two weeks earlier, a 24-hour mean, hour of day, day of week, Singapore public holidays and the car park ID (`model.py`, `notebooks/03_lightgbm.ipynb`).
 5. Chronos-Bolt runs zero-shot on the same backtest for comparison (`zero_shot.py`, `notebooks/04_chronos.ipynb`).
-6. A GitHub Actions workflow runs every day at 06:00 Singapore time. It fetches the last 15 days from the API, forecasts with the saved models in `models/` and pushes the results to the `forecast` branch, where the Streamlit dashboard (`app.py`) reads them.
+6. A GitHub Actions workflow runs once a day. It fetches the last 15 days from the API, forecasts with the saved models in `models/` and pushes the results to the `forecast` branch, where the Streamlit dashboard (`app.py`) reads them.
 
 The models in `models/` were trained on 12 Dec 2024 to 12 Dec 2026 and are not retrained automatically.
 
