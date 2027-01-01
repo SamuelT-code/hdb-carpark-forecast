@@ -68,7 +68,7 @@ st.caption("The last 7 days of readings, then the forecasts for 1, 3, 6 and 24 h
 
 st.subheader("Across Singapore")
 h = st.radio("Forecast horizon", HORIZONS, horizontal=True, format_func=lambda x: f"{x} h", index=0)
-where = info.join(fc_wide[h].rename("forecast"), how="inner").dropna(subset=["forecast"])
+where = info.join(fc_wide[h].rename("forecast"), how="inner").dropna(subset=["forecast", "lat", "lon"])
 # light blue when empty, deep orange when full
 low, high = np.array([158, 202, 225]), np.array([217, 72, 1])
 rgb = (low + np.outer(where["forecast"].to_numpy(), high - low)).round().astype(int)
